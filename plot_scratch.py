@@ -18,9 +18,12 @@ import pandas as pd
 
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 TEXT, TEXT2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
-DIAG = [("policy_loss", "Policy (clipped surrogate) loss"), ("value_loss", "Value loss"),
-        ("entropy", "Policy entropy"), ("approx_kl", "Approx. KL (old || new)"),
-        ("clipfrac", "Fraction of ratios clipped"), ("explained_var", "Value explained variance")]
+TITLES = {"policy_loss": "Policy (clipped surrogate) loss", "value_loss": "Value loss",
+          "entropy": "Policy entropy", "approx_kl": "Approx. KL (old || new)",
+          "clipfrac": "Fraction of ratios clipped", "explained_var": "Value explained variance",
+          "critic_loss": "Critic (twin Q) loss", "actor_loss": "Actor loss",
+          "alpha": "Entropy temperature α", "q_mean": "Mean Q-value"}
+SKIP = {"update", "global_step", "lr", "sps", "std_mean"}
 
 
 def style(ax):
@@ -47,6 +50,8 @@ def main():
     p.add_argument("--out", default=None, help="output folder (default: first run folder)")
     p.add_argument("--window", type=int, default=20, help="rolling-mean window in episodes")
     p.add_argument("--title", default="From-scratch PPO on CarRacing-v3")
+    p.add_argument("--solved", type=float, default=900, help="reference line (CarRacing = 900)")
+    p.add_argument("--no-solved", dest="solved", action="store_const", const=None, help="no reference line")
     a = p.parse_args()
 
     if len(a.runs) > len(SERIES):
@@ -79,8 +84,9 @@ def main():
         rows.append({"run": lab, "episodes": len(ep), "steps": int(ep["global_step"].iloc[-1]),
                      "mean_return_last10": round(last.mean(), 1), "std_last10": round(last.std(ddof=0), 1),
                      "best_return": round(ep["episode_return"].max(), 1)})
-    ax.axhline(900, color=TEXT2, linewidth=1, linestyle="--")
-    ax.text(ax.get_xlim()[1], 885, "'solved' = 900  ", ha="right", va="top", color=TEXT2, fontsize=8)
+    if a.solved is not None:
+        ax.axhline(a.solved, color=TEXT2, linewidth=1, linestyle="--")
+        ax.text(ax.get_xlim()[1], a.solved, f"'solved' = {a.solved:g}  ", ha="right", va="top", color=TEXT2, fontsize=8)
     ax.set_xlabel("Environment steps")
     ax.set_ylabel("Episode return")
     ax.xaxis.set_major_formatter(fmt)
@@ -99,8 +105,15 @@ def main():
     ups = {lab: pd.read_csv(os.path.join(r, "updates.csv"))
            for r, lab in zip(a.runs, labels) if os.path.exists(os.path.join(r, "updates.csv"))}
     if ups:
+        cols = []
+        for df in ups.values():
+            cols += [c for c in df.columns if c not in SKIP and c not in cols]
+        cols = cols[:6]
         fig, axes = plt.subplots(2, 3, figsize=(12, 6.5), dpi=150)
-        for ax, (col, title) in zip(axes.flat, DIAG):
+        for ax in list(axes.flat)[len(cols):]:
+            ax.set_visible(False)
+        for ax, col in zip(axes.flat, cols):
+            title = TITLES.get(col, col)
             for (lab, df), c in zip(ups.items(), SERIES):
                 if col in df:
                     ax.plot(df["global_step"], df[col], color=c, linewidth=2, label=lab,
