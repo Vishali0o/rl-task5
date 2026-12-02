@@ -1,11 +1,11 @@
 import gymnasium as gym
 from stable_baselines3 import PPO
 from stable_baselines3.common.env_util import make_vec_env
-from stable_baselines3.common.vec_env import VecFrameStack, VecTransposeImage
+from stable_baselines3.common.vec_env import VecFrameStack, VecTransposeImage, SubprocVecEnv
 from stable_baselines3.common.callbacks import EvalCallback
 
 def main():
-    env = make_vec_env("CarRacing-v3", n_envs=4)
+    env = make_vec_env("CarRacing-v3", n_envs=4, vec_env_cls=SubprocVecEnv)
     env = VecFrameStack(env, n_stack=4)
 
     eval_env = VecTransposeImage(VecFrameStack(make_vec_env("CarRacing-v3", n_envs=1), n_stack=4))
