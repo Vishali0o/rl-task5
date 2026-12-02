@@ -1,0 +1,6 @@
+venv/
+tb_logs/
+models/
+eval_logs/
+*.zip
+__pycache__/
