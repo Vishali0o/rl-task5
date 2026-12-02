@@ -5,7 +5,7 @@ from stable_baselines3.common.vec_env import VecFrameStack, VecTransposeImage
 from stable_baselines3.common.callbacks import EvalCallback
 
 def main():
-    env = make_vec_env("CarRacing-v3", n_envs=8)
+    env = make_vec_env("CarRacing-v3", n_envs=4)
     env = VecFrameStack(env, n_stack=4)
 
     eval_env = VecTransposeImage(VecFrameStack(make_vec_env("CarRacing-v3", n_envs=1), n_stack=4))
@@ -18,7 +18,7 @@ def main():
         gamma=0.99, ent_coef=0.01,
         tensorboard_log="./tb_logs", verbose=1, device="cuda",
     )
-    model.learn(total_timesteps=1_000_000, callback=eval_cb, tb_log_name="ppo_carracing")
+    model.learn(total_timesteps=500_000, callback=eval_cb, tb_log_name="ppo_carracing")
     model.save("ppo_carracing_final")
 
 if __name__ == "__main__":
