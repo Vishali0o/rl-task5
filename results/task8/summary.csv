@@ -1,0 +1,5 @@
+run,episodes,steps,mean_return_last10,std_last10,best_return
+baseline (3e-4),998,998864,507.4,278.6,908.9
+lr 1e-4,296,296000,732.2,166.6,905.8
+entropy 0.01,297,298164,682.9,187.5,910.8
+frame skip 2,600,298504,791.1,135.4,918.0
